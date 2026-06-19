@@ -1,0 +1,125 @@
+import sounddevice as sd
+import numpy as np
+import scipy.io.wavfile as wav
+import speech_recognition as sr
+import random
+import os
+import time
+
+
+duration = 10  
+sample_rate = 44100
+
+questions_by_level = {
+    "mudah": [
+        ("gas rumah kaca yang paling banyak dihasilkan oleh kendaraan bermotor adalah", "karbon dioksida"),
+        ("apa nama planet tempat tinggal kita yang mengalami pemanasan global", "bumi"),
+        ("singkatan dari bahan bakar minyak yang memicu pemanasan global adalah", "bbm"),
+        ("menanam kembali hutan yang gundul disebut dengan istilah", "reboisasi")
+    ],
+    "sedang": [
+        ("efek yang terjadi ketika panas matahari terperangkap di atmosfer bumi disebut efek rumah", "kaca"),
+        ("pemanasan global menyebabkan es di daerah kutub menjadi", "mencair"),
+        ("salah satu sektor penyumbang gas metana terbesar adalah sektor", "peternakan"),
+        ("energi alternatif yang memanfaatkan cahaya matahari disebut energi", "surya")
+    ],
+    "sulit": [
+        ("protokol internasional tahun 1997 yang mengatur pengurangan emisi gas rumah kaca adalah protokol", "kyoto"),
+        ("lapisan di atmosfer yang berfungsi melindungi bumi dari radiasi ultraviolet adalah lapisan", "ozon"),
+        ("fenomena cuaca ekstrem akibat menghangatnya suhu permukaan laut di pasifik dinamakan el", "nino"),
+        ("istilah asing untuk jejak karbon yang dihasilkan aktivitas manusia adalah carbon", "footprint")
+    ],
+    "horror": [
+        ("perubahan iklim ekstrem menyebabkan ancaman kepunahan massal bagi makhluk", "hidup"),
+        ("kenaikan permukaan air laut dapat menyebabkan kota-kota di pesisir menjadi", "tenggelam"),
+        ("gas rumah kaca yang dihasilkan dari kotoran hewan ternak dan tumpukan sampah adalah", "metana"),
+        ("istilah untuk mencairnya lapisan tanah beku abadi di kutub adalah", "permafrost")
+    ]
+}
+
+score = 10
+lives = 3
+
+print("kamu adalah penyelamat kota, yang ingin membuat kota lebih bersih dan kamu akan diajari dengan guru biologi sederhana dengan cara menjawab pertanyaan kejadian nyata pada alam")
+time.sleep(3)
+
+
+while True:
+    mama = input("pilih mau jawab dengan apa mau bicara atau ketik?")
+    if mama == 'ketik':
+        print("masih dalam pekerjaan")
+        continue
+
+    if mama == 'bicara':
+        print("====================================================")
+        print(" KUIS SUARA, GLOBAL WARMING EDITION ")
+        print("====================================================")
+
+        while True:
+            if lives <= 0:
+                print(" GAME OVER!")
+                print("Bumi semakin panas, kamu gagal menjadi penyelamat😭😭😭😭")
+                print(f" Skor akhir kamu: {score}")
+                break
+                
+            print(f" Nyawa: {lives} |  Skor: {score}")
+            print("Pilih level kesulitan (mudah, sedang, sulit, horror👻👻👻) atau ketik 'exit':")
+            level = input(">>> ").strip().lower()
+            
+            if level == "exit":
+                print("Terima kasih sudah peduli dengan isu bumi! Sampai jumpa.")
+                break
+                
+            if level not in questions_by_level:
+                print(" Level tidak valid! Pilih mudah, sedang, sulit, atau horror.")
+                continue
+
+            question, answer = random.choice(questions_by_level[level])
+            
+            print(f"\n [PERTANYAAN]: {question}...")
+            print(" Silakan sebutkan JAWABANNYA setelah tulisan 'Speak now...' muncul.")
+
+            print(" Speak now...")
+            try:
+                recording = sd.rec(
+                    int(duration * sample_rate), 
+                    samplerate=sample_rate,      
+                    channels=1,                  
+                    dtype="int16"
+                )
+                sd.wait()
+                
+
+                wav.write("output.wav", sample_rate, recording)
+                print(" Rekaman selesai, menganalisis jawabanmu...")
+                
+            except Exception as e:
+                print(f"Gagal merekam suara: {e}")
+                continue
+
+
+            recognizer = sr.Recognizer()
+            try:
+                with sr.AudioFile("output.wav") as source:
+                    recognizer.adjust_for_ambient_noise(source)
+                    audio = recognizer.record(source)
+
+                text = recognizer.recognize_google(audio, language="id-ID").lower()
+                print(f" Kamu mengatakan: \"{text}\"")
+                print(f" Kunci jawaban: \"{answer}\"")
+                
+                if answer in text:
+                    score += 10
+                    print(" BENAR! Keren, wawasan lingkunganmu oke juga.")
+                else:
+                    lives -= 1
+                    print(" SALAH! Jawabanmu kurang tepat.")
+                    
+            except sr.UnknownValueError:
+                lives -= 1
+                print(" Suara tidak jelas, berbisik, atau tidak terdengar. Nyawa berkurang!")
+            except sr.RequestError as e:
+                print(f" Gagal terhubung ke internet: {e}")
+
+        if os.path.exists("output.wav"):
+            os.remove("output.wav")
